@@ -1,5 +1,6 @@
 import java.io.File;
 import java.util.ArrayList;
+import javax.sound.midi.Track;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
@@ -46,6 +47,9 @@ public class Main {
                     elevation));
         }
 
+        double[] a = calculateElevation(points, 3);
+        IO.println("Gain: " + a[0]);
+        IO.println("Loss: " + a[1]);
 
         ArrayList<ArrayList<TrackPoint>> days = splitToDays(points, 80000);
 
@@ -114,5 +118,34 @@ public class Main {
 
         return outList;
 
+    }
+
+    private static double[] calculateElevation(ArrayList<TrackPoint> points, double threshold){
+        double gain = 0;
+        double loss = 0;
+        double ref = Double.NaN;
+
+        for (int i = 0; i < points.size(); i++){
+
+            if (!points.get(i).hasElevation()){
+                continue;
+            }
+            if (Double.isNaN(ref)){
+                ref = points.get(i).elevation();
+            }
+
+            double dif = points.get(i).elevation() - ref;
+
+            if (Math.abs(dif) > threshold){
+                if (dif > 0){
+                    gain += dif;
+                } else {
+                    loss -= dif;
+                }
+                ref = points.get(i).elevation();
+            }
+        }
+
+        return new double[]{gain, loss};
     }
 }
