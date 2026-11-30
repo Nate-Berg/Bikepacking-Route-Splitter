@@ -28,7 +28,6 @@ public class Main {
                 "data/Tour Divide 2026 Bikepacking Route Example GPX.gpx"));
 
         NodeList nodes = doc.getElementsByTagName("trkpt");
-        System.out.println("Found " + nodes.getLength() + " points");
 
         ArrayList<TrackPoint> points = new ArrayList<>();
 
@@ -47,9 +46,10 @@ public class Main {
                     elevation));
         }
 
-        for (int i = 0; i < 10; i++){
-            IO.println(haversine(points.get(i), points.get(i+1)));
-        }
+
+        ArrayList<ArrayList<TrackPoint>> days = splitToDays(points, 80000);
+
+        IO.println(days.size());
 
     }
 
@@ -77,5 +77,42 @@ public class Main {
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
         return c * EARTH_RAD;
+    }
+
+    /**
+     * splitToDays Method
+     *
+     * This method accepts an arraylist of TrackPoints, and a target distance (Double meters).
+     * Using these, it splits the total route points into individual day arraylists. The program
+     * then returns a full route arraylist of these day arraylists of trackpoints.
+     *
+     */
+
+    private static ArrayList<ArrayList<TrackPoint>> splitToDays(
+            ArrayList<TrackPoint> points, double target){
+        ArrayList<ArrayList<TrackPoint>> outList = new ArrayList<>();
+        ArrayList<TrackPoint> currentDayList = new ArrayList<>();
+        double dayDistance = 0;
+        double totalDistance = 0;
+
+        for (int i = 0; i < points.size(); i++){
+            currentDayList.add(points.get(i));
+            if (i > 0){
+                dayDistance += haversine(points.get(i-1), points.get(i));
+                totalDistance += haversine(points.get(i-1), points.get(i));
+                if (dayDistance >= target){
+                    dayDistance = 0;
+                    outList.add(currentDayList);
+                    currentDayList.clear();
+                }
+            }
+        }
+
+        if (!currentDayList.isEmpty()){
+            outList.add(currentDayList);
+        }
+
+        return outList;
+
     }
 }
