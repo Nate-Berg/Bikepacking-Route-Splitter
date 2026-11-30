@@ -46,5 +46,36 @@ public class Main {
                     Double.parseDouble(p.getAttribute("lon")),
                     elevation));
         }
+
+        for (int i = 0; i < 10; i++){
+            IO.println(haversine(points.get(i), points.get(i+1)));
+        }
+
+    }
+
+    /**
+     * Haversine Method
+     *
+     * Calculates the distance in meters between two TrackPoints, and outputs the distance
+     * as a double
+     *
+     */
+
+    private static double haversine(TrackPoint p1, TrackPoint p2){
+
+        final double EARTH_RAD = 6371000;
+
+        double lat1 = Math.toRadians(p1.latitude());
+        double lat2 = Math.toRadians(p2.latitude());
+        double dLat = Math.toRadians(p2.latitude() - p1.latitude());
+
+        double dLon = Math.toRadians(p2.longitude() - p1.longitude());
+
+        double a = Math.pow(Math.sin(dLat / 2), 2) +
+                Math.cos(lat1) * Math.cos(lat2) * Math.pow(Math.sin(dLon / 2), 2);
+
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+        return c * EARTH_RAD;
     }
 }
