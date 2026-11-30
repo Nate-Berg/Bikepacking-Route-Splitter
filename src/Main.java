@@ -1,6 +1,6 @@
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.util.ArrayList;
-import javax.sound.midi.Track;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
@@ -23,10 +23,38 @@ import org.w3c.dom.NodeList;
 public class Main {
     public static void main(String[] args) throws Exception {
 
+        String[] exampleFile = {"data/Tour Divide 2026.gpx",
+                "data/GAWR-Steel.gpx",
+                "data/Michigan Expedition.gpx"};
+
+        int testFile;
+        try {
+            testFile = Integer.parseInt(IO.readln(
+                    "\nEnter file you wish to test (1-3):\n\n"));
+        } catch (NumberFormatException e){
+            testFile = 2;
+        }
+
+        IO.println();
+
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         DocumentBuilder builder = factory.newDocumentBuilder();
-        Document doc = builder.parse(new File(
-                "data/Tour Divide 2026 Bikepacking Route Example GPX.gpx"));
+        Document doc;
+
+        String fileName;
+
+        try {
+            doc = builder.parse(new File(
+                    exampleFile[testFile - 1]));
+            fileName = exampleFile[testFile - 1];
+        } catch (FileNotFoundException | ArrayIndexOutOfBoundsException e)
+        {
+            doc = builder.parse(new File(
+                    exampleFile[2]));
+            fileName = exampleFile[2];
+        }
+
+        IO.println("Loading File " + fileName + "\n");
 
         NodeList nodes = doc.getElementsByTagName("trkpt");
 
@@ -47,13 +75,13 @@ public class Main {
                     elevation));
         }
 
-        double[] a = calculateElevation(points, 3);
-        IO.println("Gain: " + a[0]);
-        IO.println("Loss: " + a[1]);
-
         ArrayList<ArrayList<TrackPoint>> days = splitToDays(points, 80000);
 
-        IO.println(days.size());
+        IO.println("Total Days: " + days.size());
+
+        IO.println();
+
+        printTable(days);
 
     }
 
@@ -107,7 +135,7 @@ public class Main {
                 if (dayDistance >= target){
                     dayDistance = 0;
                     outList.add(currentDayList);
-                    currentDayList.clear();
+                    currentDayList = new ArrayList<>();
                 }
             }
         }
@@ -119,6 +147,15 @@ public class Main {
         return outList;
 
     }
+
+    /**
+     * CalculateElevation Method
+     *
+     * Calculates the elevation over the course of a day (ArrayList of trackpoints). It adds
+     * all the changes in elevation up and down, while removing from a threshold to ensure
+     * random noise doesn't ruin the data, and were getting mostly real elevation data.
+     *
+     */
 
     private static double[] calculateElevation(ArrayList<TrackPoint> points, double threshold){
         double gain = 0;
@@ -147,5 +184,29 @@ public class Main {
         }
 
         return new double[]{gain, loss};
+    }
+
+    /**
+     * PrintTable Method
+     *
+     * Outputs the data for a set of days in a nice stylized chart
+     *
+     */
+
+    private static void printTable(ArrayList<ArrayList<TrackPoint>> days){
+        System.out.printf("| %-3s | %13s | %8s | %8s |%n",
+                "Day", "Distance (km)", "Gain (m)", "Loss (m)");
+        for (int i = 0; i < days.size(); i++){
+            ArrayList<TrackPoint> d = days.get(i);
+            double dayDistance = 0;
+            for (int j = 0; j < d.size(); j++){
+                if (j > 0){
+                    dayDistance += haversine(d.get(j-1), d.get(j));
+                }
+            }
+            double[] elev = calculateElevation(d, 3);
+            System.out.printf("| %3d | %11.3f  | %8.1f | %8.1f |%n", i+1, dayDistance/1000, elev[0], elev[1]);
+        }
+        IO.println();
     }
 }
