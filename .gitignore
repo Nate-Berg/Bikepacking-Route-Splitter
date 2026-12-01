@@ -1,0 +1,4 @@
+# Ignore an entire folder (use a trailing slash)
+.idea/
+out/
+tests/
