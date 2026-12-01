@@ -140,27 +140,36 @@ public class Main {
 
     private static ArrayList<ArrayList<TrackPoint>> splitToDays(
             ArrayList<TrackPoint> points, double target){
-        ArrayList<ArrayList<TrackPoint>> outList = new ArrayList<>();
-        ArrayList<TrackPoint> currentDayList = new ArrayList<>();
-        double dayDistance = 0;
+
         double totalDistance = 0;
 
         for (int i = 0; i < points.size(); i++){
-            currentDayList.add(points.get(i));
             if (i > 0){
-                dayDistance += haversine(points.get(i-1), points.get(i));
                 totalDistance += haversine(points.get(i-1), points.get(i));
-                if (dayDistance >= target){
-                    dayDistance = 0;
-                    outList.add(currentDayList);
-                    currentDayList = new ArrayList<>();
-                }
             }
         }
 
-        if (!currentDayList.isEmpty()){
-            outList.add(currentDayList);
+        int days = Math.toIntExact(Math.round(totalDistance / target));
+
+        double adjustedTarget = Math.max(1, totalDistance/days);
+
+        ArrayList<ArrayList<TrackPoint>> outList = new ArrayList<>();
+        ArrayList<TrackPoint> currentDayList = new ArrayList<>();
+        double dayDistance = 0;
+
+        for (int i = 0; i < points.size(); i++) {
+            currentDayList.add(points.get(i));
+            if (i > 0) {
+                dayDistance += haversine(points.get(i - 1), points.get(i));
+                if (dayDistance >= adjustedTarget && outList.size() < days - 1) {
+                    outList.add(currentDayList);
+                    currentDayList = new ArrayList<>();
+                    currentDayList.add(points.get(i));
+                    dayDistance = 0;
+                }
+            }
         }
+        outList.add(currentDayList);
 
         return outList;
 
