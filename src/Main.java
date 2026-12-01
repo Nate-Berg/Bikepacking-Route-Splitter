@@ -1,11 +1,15 @@
 import java.io.File;
-import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.ArrayList;
+
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
+import org.xml.sax.SAXException;
 
 /**
  * Main
@@ -23,38 +27,58 @@ import org.w3c.dom.NodeList;
 public class Main {
     public static void main(String[] args) throws Exception {
 
-        String[] exampleFile = {"data/Tour Divide 2026.gpx",
-                "data/GAWR-Steel.gpx",
-                "data/Michigan Expedition.gpx"};
+        String fileName;
+        double targetKM;
 
-        int testFile;
         try {
-            testFile = Integer.parseInt(IO.readln(
-                    "\nEnter file you wish to test (1-3):\n\n"));
+            fileName = args[0];
+            targetKM = Double.parseDouble(args[1]);
+            if (targetKM <= 0){
+                throw new Exception("Please enter a number greater than zero.");
+            }
+        } catch (IndexOutOfBoundsException e){
+            throw new Exception("\nPlease enter two args with your command.\n" +
+                    "Example: java main \"File_Name.gpx\" 80");
         } catch (NumberFormatException e){
-            testFile = 2;
+            throw new Exception("Please enter a valid number of KMs per day as second input.\n" +
+                    "Examples: 80, 110.5, 17");
         }
 
         IO.println();
 
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        DocumentBuilder builder = factory.newDocumentBuilder();
-        Document doc;
+        ArrayList<TrackPoint> points = parseFile(fileName);
 
-        String fileName;
+        ArrayList<ArrayList<TrackPoint>> days = splitToDays(points, targetKM * 1000);
 
-        try {
-            doc = builder.parse(new File(
-                    exampleFile[testFile - 1]));
-            fileName = exampleFile[testFile - 1];
-        } catch (FileNotFoundException | ArrayIndexOutOfBoundsException e)
-        {
-            doc = builder.parse(new File(
-                    exampleFile[2]));
-            fileName = exampleFile[2];
-        }
+        IO.println("Total Days: " + days.size());
+
+        IO.println();
+
+        printTable(days);
+
+    }
+
+    /**
+     * ParseFile Method
+     *
+     * Method used to parse the file inputted by the user into an arraylist of trackpoints
+     *
+     */
+
+    private static ArrayList<TrackPoint> parseFile(String fileName) {
 
         IO.println("Loading File " + fileName + "\n");
+        IO.println();
+
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        Document doc;
+
+        try {
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            doc = builder.parse(new File("../data/" + fileName));;
+        } catch (IOException | SAXException | ParserConfigurationException e) {
+            throw new RuntimeException(e);
+        }
 
         NodeList nodes = doc.getElementsByTagName("trkpt");
 
@@ -75,13 +99,7 @@ public class Main {
                     elevation));
         }
 
-        ArrayList<ArrayList<TrackPoint>> days = splitToDays(points, 80000);
-
-        IO.println("Total Days: " + days.size());
-
-        IO.println();
-
-        printTable(days);
+        return points;
 
     }
 
