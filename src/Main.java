@@ -38,7 +38,7 @@ public class Main {
             }
         } catch (IndexOutOfBoundsException e){
             throw new Exception("\nPlease enter two args with your command.\n" +
-                    "Example: java main \"File_Name.gpx\" 80");
+                    "Example: java main.java \"File_Name.gpx\" [Target daily KM]");
         } catch (NumberFormatException e){
             throw new Exception("Please enter a valid number of KMs per day as second input.\n" +
                     "Examples: 80, 110.5, 17");
@@ -184,30 +184,48 @@ public class Main {
      *
      */
 
-    private static double[] calculateElevation(ArrayList<TrackPoint> points, double threshold){
+    private static double[] calculateElevation(ArrayList<TrackPoint> points){
+
         double gain = 0;
         double loss = 0;
+
+        //How many points to the left and right of the current point should be averaged
+        int pointBuffer = 10;
+
         double ref = Double.NaN;
 
         for (int i = 0; i < points.size(); i++){
 
-            if (!points.get(i).hasElevation()){
-                continue;
+            int lowBound = Math.max(0, i - pointBuffer);
+            int highBound = Math.min(points.size() - 1, i + pointBuffer);
+
+            double elevationSum = 0;
+            int pointsCounted = 0;
+
+            for (int j = lowBound; j < highBound; j++){
+                if (!points.get(j).hasElevation()){
+                    continue;
+                }
+                elevationSum += points.get(j).elevation();
+                pointsCounted++;
             }
+
+            double estimatedPointElevation = elevationSum / pointsCounted;
+
             if (Double.isNaN(ref)){
                 ref = points.get(i).elevation();
             }
 
             double dif = points.get(i).elevation() - ref;
 
-            if (Math.abs(dif) > threshold){
-                if (dif > 0){
-                    gain += dif;
-                } else {
-                    loss -= dif;
-                }
-                ref = points.get(i).elevation();
+            if (dif > 0){
+                gain += dif;
+            } else {
+                loss -= dif;
             }
+
+            ref = points.get(i).elevation();
+
         }
 
         return new double[]{gain, loss};
@@ -231,7 +249,7 @@ public class Main {
                     dayDistance += haversine(d.get(j-1), d.get(j));
                 }
             }
-            double[] elev = calculateElevation(d, 3);
+            double[] elev = calculateElevation(d);
             System.out.printf("| %3d | %11.3f  | %8.1f | %8.1f |%n", i+1, dayDistance/1000, elev[0], elev[1]);
         }
         IO.println();
